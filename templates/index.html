@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Heart Disease Predictor</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="card">
+    <h1>Heart Disease Predictor</h1>
+    <p class="subtitle">Clinical Risk Assessment System</p>
+
+    <!-- CSV Auto-Fill -->
+    <div class="quick-input">
+        <label>Paste CSV Data</label>
+        <div class="quick-row">
+            <input
+                type="text"
+                id="csvInput"
+                placeholder="52,1,0,125,212,0,1,168,0,1,2,2,3,0">
+            <button type="button" id="autofillBtn">Auto-Fill</button>
+        </div>
+        <small>Format: age, sex, cp, trestbps, chol, fbs, restecg, thalach, exang, oldpeak, slope, ca, thal, target</small>
+    </div>
+
+    <form id="form">
+        <div class="form-grid">
+            <div class="field"><label>Age</label><input name="age" required></div>
+            <div class="field"><label>Sex (0=F,1=M)</label><input name="sex" required></div>
+            <div class="field"><label>Chest Pain</label><input name="cp" required></div>
+            <div class="field"><label>Rest BP</label><input name="trestbps" required></div>
+            <div class="field"><label>Cholesterol</label><input name="chol" required></div>
+            <div class="field"><label>Fasting Sugar</label><input name="fbs" required></div>
+            <div class="field"><label>Rest ECG</label><input name="restecg" required></div>
+            <div class="field"><label>Max HR</label><input name="thalach" required></div>
+            <div class="field"><label>Exercise Angina</label><input name="exang" required></div>
+            <div class="field"><label>ST Depression</label><input name="oldpeak" step="any" required></div>
+            <div class="field"><label>Slope</label><input name="slope" required></div>
+            <div class="field"><label>Vessels</label><input name="ca" required></div>
+            <div class="field"><label>Thal</label><input name="thal" required></div>
+        </div>
+
+        <button type="submit">Predict Risk</button>
+    </form>
+
+    <div id="result"></div>
+</div>
+
+<script>
+const FEATURE_ORDER = [
+    "age","sex","cp","trestbps","chol","fbs","restecg",
+    "thalach","exang","oldpeak","slope","ca","thal"
+];
+
+// Auto-fill CSV
+document.getElementById("autofillBtn").onclick = () => {
+    const raw = document.getElementById("csvInput").value.trim();
+    const values = raw.split(",").map(v => v.trim());
+
+    if (values.length < 13) {
+        alert("Please enter at least 13 comma-separated values.");
+        return;
+    }
+
+    FEATURE_ORDER.forEach((f, i) => {
+        const input = document.querySelector(`input[name="${f}"]`);
+        if (input) input.value = values[i];
+    });
+};
+
+// Predict
+document.getElementById("form").onsubmit = async (e) => {
+    e.preventDefault();
+
+    const result = document.getElementById("result");
+    result.className = "result loading";
+    result.innerText = "Analyzing patient data...";
+
+    const response = await fetch("/predict", {
+        method: "POST",
+        body: new FormData(e.target)
+    });
+
+    const data = await response.json();
+    const risk = data.prediction === "YES" ? "high" : "low";
+
+    result.className = `result ${risk}`;
+
+    result.innerHTML = `
+        <h3>${risk === "high" ? "⚠️ High Risk Detected" : "✅ No Significant Risk Detected"}</h3>
+        <p class="message">
+            ${risk === "high"
+                ? "The model indicates a high likelihood of heart disease. Further clinical evaluation is strongly recommended."
+                : "The model did not find strong indicators of heart disease based on the provided data."}
+        </p>
+        <div class="bar">
+            <div class="fill"></div>
+        </div>
+    `;
+};
+</script>
+
+</body>
+</html>
